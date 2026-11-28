@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import {
+  BenchmarkDefaults,
   MAX_ITERATIONS,
   MAX_POOL_SIZE,
   MAX_TASK_SIZE,
   parseIntOr,
+  TaskTypes,
 } from './utils.cjs'
 
 const rootDir = fileURLToPath(new URL('./', import.meta.url))
@@ -26,10 +28,11 @@ const maxConcurrency = 4
 // Cap stderr capture at 2048 UTF-16 chars (string length, not bytes).
 const maxStderrChars = 2048
 
-const taskType = process.env.TASK_TYPE ?? 'CPU_INTENSIVE'
-if (taskType !== 'CPU_INTENSIVE' && taskType !== 'IO_INTENSIVE') {
+const acceptedTaskTypes = Object.values(TaskTypes)
+const taskType = process.env.TASK_TYPE ?? BenchmarkDefaults.taskType
+if (!acceptedTaskTypes.includes(taskType)) {
   console.error(
-    `Error: Invalid task type '${taskType}'. Expected CPU_INTENSIVE or IO_INTENSIVE.`
+    `Error: Invalid task type '${taskType}'. Expected ${acceptedTaskTypes.join(' or ')}.`
   )
   // eslint-disable-next-line n/no-process-exit
   process.exit(1)

@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+if ! _config=$(node -p 'const u = require("./utils.cjs"); [u.MAX_POOL_SIZE, u.MAX_ITERATIONS, u.MAX_TASK_SIZE, u.BenchmarkDefaults.taskSize, u.BenchmarkDefaults.numIterations, u.BenchmarkDefaults.taskType, Object.values(u.TaskTypes).join("|")].join(" ")'); then
+  echo "Error: cannot read caps and defaults from utils.cjs" >&2
+  exit 1
+fi
+read -r MAX_POOL_SIZE MAX_ITERATIONS MAX_TASK_SIZE DEFAULT_TASK_SIZE DEFAULT_ITERATIONS DEFAULT_TASK_TYPE TASK_TYPE_CHOICES <<<"$_config"
+unset _config
 
 usage_text() {
-    echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <CPU_INTENSIVE|IO_INTENSIVE>] [-n <task size>] [-h]"
+    echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <${TASK_TYPE_CHOICES}>] [-n <task size>] [-h]"
 }
 
 usage() {
@@ -78,14 +84,7 @@ if (( OPTIND <= $# )); then
 fi
 
 # Precedence: defaults < env < flags. Empty values are rejected post-merge so a
-# flag can override an empty env var. Caps and defaults come from utils.cjs.
-if ! _config=$(node -p 'const u = require("./utils.cjs"); [u.MAX_POOL_SIZE, u.MAX_ITERATIONS, u.MAX_TASK_SIZE, u.BenchmarkDefaults.taskSize, u.BenchmarkDefaults.numIterations, u.BenchmarkDefaults.taskType].join(" ")'); then
-  echo "Error: cannot read caps and defaults from utils.cjs" >&2
-  exit 1
-fi
-read -r MAX_POOL_SIZE MAX_ITERATIONS MAX_TASK_SIZE DEFAULT_TASK_SIZE DEFAULT_ITERATIONS DEFAULT_TASK_TYPE <<<"$_config"
-unset _config
-
+# flag can override an empty env var.
 # Captured before merging: drives the empty-value rejection and flag-over-empty-env.
 taskSizeGiven=0
 [[ -n "${taskSize+x}" || -n "${TASK_SIZE+x}" ]] && taskSizeGiven=1
@@ -150,14 +149,10 @@ if [[ -z "${taskType}" ]]; then
   usage
 fi
 
-case "${taskType}" in
-  CPU_INTENSIVE|IO_INTENSIVE)
-    ;;
-  *)
-    echo "Error: Invalid task type '${taskType}'. Expected CPU_INTENSIVE or IO_INTENSIVE." >&2
-    usage
-    ;;
-esac
+if [[ ! "${taskType}" =~ ^(${TASK_TYPE_CHOICES})$ ]]; then
+  echo "Error: Invalid task type '${taskType}'. Expected ${TASK_TYPE_CHOICES//|/ or }." >&2
+  usage
+fi
 
 if [[ -n "${poolSize}" ]]; then
   echo "Running benchmarks with pool size: ${poolSize}, number of iterations: ${numIterations}, task type: ${taskType} and task size: ${taskSize}"
