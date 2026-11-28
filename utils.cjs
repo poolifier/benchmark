@@ -23,10 +23,20 @@ const BenchmarkDefaults = {
   taskType: TaskTypes.CPU_INTENSIVE,
 }
 
-// Parse an integer, keeping 0 (valid) but rejecting missing/invalid values.
+// Parse an integer, keeping 0 (valid) when min=0, and rejecting invalid values.
+// The fallback is only used when the value is absent (undefined/null); an
+// explicitly provided but invalid value (non-numeric, negative, unsafe, or
+// below min) throws a descriptive error instead of silently swapping in the
+// default.
 const parseIntOr = (value, fallback, min = 0) => {
-  const parsed = Number.parseInt(value, 10)
-  if (!Number.isSafeInteger(parsed) || parsed < min) return fallback
+  if (value === undefined || value === null) return fallback
+  const parsed = Number.parseInt(String(value), 10)
+  if (!Number.isSafeInteger(parsed)) {
+    throw new Error(`Invalid integer value: '${value}'`)
+  }
+  if (parsed < min) {
+    throw new Error(`Invalid integer value: '${value}' (must be >= ${min})`)
+  }
   return parsed
 }
 

@@ -17,7 +17,12 @@ validate_int() {
         echo "Error: $name must be a non-negative integer, got '$value'" >&2
         usage
     fi
-    if [[ "$value" -lt "$min" ]]; then
+    # Compare with awk rather than bash arithmetic: `[[ "$value" -lt "$min" ]]`
+    # misparses leading zeros (octal) and overflows on huge integers, printing
+    # an error but continuing with an inconsistent value.
+    local belowMin
+    belowMin=$(awk -v v="$value" -v m="$min" 'BEGIN { print (v + 0 < m + 0) ? "1" : "0" }')
+    if [[ "$belowMin" == "1" ]]; then
         echo "Error: $name must be >= $min, got '$value'" >&2
         usage
     fi
