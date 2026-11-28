@@ -7,6 +7,22 @@ usage() {
     exit 1
 }
 
+validate_int() {
+    local name="$1" value="$2" min="$3"
+    if [[ -z "$value" ]]; then
+        echo "Error: $name is required (got an empty value)" >&2
+        usage
+    fi
+    if [[ ! "$value" =~ ^[0-9]+$ ]]; then
+        echo "Error: $name must be a non-negative integer, got '$value'" >&2
+        usage
+    fi
+    if [[ "$value" -lt "$min" ]]; then
+        echo "Error: $name must be >= $min, got '$value'" >&2
+        usage
+    fi
+}
+
 while getopts ":s:i:t:n:h" option
 do
   case "${option}" in
@@ -31,11 +47,25 @@ do
       echo "Error: Unknown or invalid option for '-${OPTARG}'" >&2;
       usage
       ;;
-    *|h)
+    h)
+      echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <CPU_INTENSIVE|IO_INTENSIVE>] [-n <number of tasks>]"
+      exit 0
+      ;;
+    *)
       usage
       ;;
   esac
 done
+
+if [[ -n "${poolSize+x}" ]]; then
+  validate_int "pool size" "$poolSize" 1
+fi
+if [[ -n "${iterations+x}" ]]; then
+  validate_int "iterations" "$iterations" 1
+fi
+if [[ -n "${taskSize+x}" ]]; then
+  validate_int "task size" "$taskSize" 0
+fi
 
 taskType=${taskType:-'CPU_INTENSIVE'}
 taskSize=${taskSize:-1000}
@@ -50,7 +80,7 @@ case "${taskType}" in
     ;;
 esac
 
-if [[ -z "${poolSize+x}" ]]; then
+if [[ -z "${poolSize:-}" ]]; then
   if [[ "$OSTYPE" == darwin* ]]; then
     poolSize=$(sysctl -n hw.ncpu)
   elif command -v nproc >/dev/null 2>&1; then

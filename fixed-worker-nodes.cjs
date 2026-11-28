@@ -6,7 +6,8 @@ const { BenchmarkDefaults, executeAsyncFn, parseIntOr } = require('./utils.cjs')
 const size = parseIntOr(process.env.POOL_SIZE, BenchmarkDefaults.poolSize, 1)
 const numIterations = parseIntOr(
   process.env.NUM_ITERATIONS,
-  BenchmarkDefaults.numIterations
+  BenchmarkDefaults.numIterations,
+  1
 )
 const data = {
   taskSize: parseIntOr(process.env.TASK_SIZE, BenchmarkDefaults.taskSize),
