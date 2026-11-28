@@ -15,6 +15,12 @@ const TaskTypes = {
   IO_INTENSIVE: 'IO_INTENSIVE',
 }
 
+// Shared caps: the CLI (bench.sh) and the scripts (via parseIntOr) enforce the
+// same upper bounds so a misconfigured value fails fast in one place instead of
+// silently hanging a runner.
+const MAX_POOL_SIZE = 256
+const MAX_ITERATIONS = 10000000
+
 const BenchmarkDefaults = {
   idleTimeout: 60000,
   numIterations: 100000,
@@ -28,7 +34,7 @@ const BenchmarkDefaults = {
 // explicitly provided but invalid value throws a descriptive error instead of
 // silently swapping in the default or truncating a prefix. Only pure decimal
 // digits are accepted (no negatives, floats, hex, exponents or partial prefixes).
-const parseIntOr = (value, fallback, min = 0) => {
+const parseIntOr = (value, fallback, min = 0, max = undefined) => {
   if (value === undefined || value === null) return fallback
   const str = String(value).trim()
   if (!/^[0-9]+$/.test(str)) {
@@ -36,14 +42,20 @@ const parseIntOr = (value, fallback, min = 0) => {
       `Invalid integer value: '${value}' (expected a non-negative decimal integer)`
     )
   }
-  const parsed = Number.parseInt(str, 10)
-  if (!Number.isSafeInteger(parsed)) {
+  // Compare with BigInt: Number.parseInt silently rounds the 2^53 boundary
+  // (e.g. '9007199254740993' parses to the safe 9007199254740992).
+  const exact = BigInt(str)
+  if (exact > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new Error(
       `Invalid integer value: '${value}' (exceeds safe integer range)`
     )
   }
+  const parsed = Number.parseInt(str, 10)
   if (parsed < min) {
     throw new Error(`Invalid integer value: '${value}' (must be >= ${min})`)
+  }
+  if (max !== undefined && parsed > max) {
+    throw new Error(`Invalid integer value: '${value}' (must be <= ${max})`)
   }
   return parsed
 }
@@ -51,6 +63,8 @@ const parseIntOr = (value, fallback, min = 0) => {
 module.exports = {
   BenchmarkDefaults,
   executeAsyncFn,
+  MAX_ITERATIONS,
+  MAX_POOL_SIZE,
   parseIntOr,
   TaskTypes,
 }

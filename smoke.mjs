@@ -33,7 +33,7 @@ const env = {
   NUM_ITERATIONS: process.env.NUM_ITERATIONS ?? '2',
   POOL_SIZE: process.env.POOL_SIZE ?? '2',
   TASK_SIZE: process.env.TASK_SIZE ?? '10',
-  TASK_TYPE: process.env.TASK_TYPE || 'CPU_INTENSIVE',
+  TASK_TYPE: process.env.TASK_TYPE ?? 'CPU_INTENSIVE',
 }
 
 const run = script =>

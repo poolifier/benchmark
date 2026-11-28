@@ -64,6 +64,10 @@ do
       usage
       ;;
     h)
+      if (( OPTIND <= $# )); then
+        echo "Error: unexpected arguments: ${*:$OPTIND}" >&2
+        usage
+      fi
       usage_text
       exit 0
       ;;
@@ -79,14 +83,46 @@ if (( OPTIND <= $# )); then
   usage
 fi
 
-if [[ -n "${poolSize+x}" ]]; then
-  validate_int "pool size" "$poolSize" 1 256
+# Precedence: defaults < environment variables < CLI flags. Explicitly empty
+# env vars are rejected (consistent with empty CLI flags). The upper bounds
+# below mirror MAX_POOL_SIZE/MAX_ITERATIONS in utils.cjs.
+readonly MAX_POOL_SIZE=256
+readonly MAX_ITERATIONS=10000000
+
+for var in TASK_TYPE TASK_SIZE NUM_ITERATIONS POOL_SIZE; do
+  if [[ -n "${!var+x}" && -z "${!var}" ]]; then
+    echo "Error: $var cannot be empty (got an empty value)" >&2
+    usage
+  fi
+done
+
+if [[ -n "${taskSize+x}" ]]; then
+  taskSize=${taskSize}
+elif [[ -n "${TASK_SIZE+x}" ]]; then
+  taskSize=${TASK_SIZE}
+else
+  taskSize=1000
 fi
 if [[ -n "${iterations+x}" ]]; then
-  validate_int "iterations" "$iterations" 1
+  numIterations=${iterations}
+elif [[ -n "${NUM_ITERATIONS+x}" ]]; then
+  numIterations=${NUM_ITERATIONS}
+else
+  numIterations=100000
 fi
-if [[ -n "${taskSize+x}" ]]; then
+if [[ -n "${taskType+x}" ]]; then
+  taskType=${taskType}
+elif [[ -n "${TASK_TYPE+x}" ]]; then
+  taskType=${TASK_TYPE}
+else
+  taskType='CPU_INTENSIVE'
+fi
+
+if [[ -n "${taskSize+x}" || -n "${TASK_SIZE+x}" ]]; then
   validate_int "task size" "$taskSize" 0
+fi
+if [[ -n "${iterations+x}" || -n "${NUM_ITERATIONS+x}" ]]; then
+  validate_int "iterations" "$numIterations" 1 $MAX_ITERATIONS
 fi
 
 if [[ -n "${taskType+x}" && -z "${taskType}" ]]; then
@@ -94,20 +130,14 @@ if [[ -n "${taskType+x}" && -z "${taskType}" ]]; then
   usage
 fi
 
-taskType=${taskType:-'CPU_INTENSIVE'}
-taskSize=${taskSize:-1000}
-numIterations=${iterations:-100000}
-
-case "${taskType}" in
-  CPU_INTENSIVE|IO_INTENSIVE)
-    ;;
-  *)
-    echo "Error: Invalid task type '${taskType}'. Expected CPU_INTENSIVE or IO_INTENSIVE." >&2
-    usage
-    ;;
-esac
-
-if [[ -z "${poolSize:-}" ]]; then
+# Pool size: CLI flag > env var > auto-detect. The upper bound applies only to
+# provided values (a legitimate auto-detected count must not be rejected).
+if [[ -n "${poolSize+x}" ]]; then
+  validate_int "pool size" "$poolSize" 1 $MAX_POOL_SIZE
+elif [[ -n "${POOL_SIZE+x}" ]]; then
+  poolSize=${POOL_SIZE}
+  validate_int "pool size" "$poolSize" 1 $MAX_POOL_SIZE
+else
   poolSize=""
   if [[ "$OSTYPE" == darwin* ]]; then
     poolSize=$(sysctl -n hw.ncpu 2>/dev/null) || poolSize=""
@@ -119,6 +149,15 @@ if [[ -z "${poolSize:-}" ]]; then
     echo "Warning: cannot detect CPU count automatically; falling back to pool size ${poolSize}" >&2
   fi
 fi
+
+case "${taskType}" in
+  CPU_INTENSIVE|IO_INTENSIVE)
+    ;;
+  *)
+    echo "Error: Invalid task type '${taskType}'. Expected CPU_INTENSIVE or IO_INTENSIVE." >&2
+    usage
+    ;;
+esac
 
 echo "Running benchmarks with pool size: ${poolSize}, number of iterations: ${numIterations}, task type: ${taskType} and task size: ${taskSize}"
 export NODE_ENV=production
