@@ -42,7 +42,7 @@ To run the benchmark, you will need to:
 - Clone the [benchmark repository](https://github.com/poolifier/benchmark)
 - Run `pnpm install` in the benchmark cloned repository
 - Run the `./bench.sh` script
-- Run `pnpm test` for a quick smoke check of every measured pool (one small run per pool; `NUM_ITERATIONS`, `POOL_SIZE`, `TASK_SIZE` and `TASK_TYPE` are honored)
+- Run `pnpm test` for a quick smoke check of every measured pool (2 iterations, 2 workers and task size 10 per pool by default; `NUM_ITERATIONS`, `POOL_SIZE`, `TASK_SIZE` and `TASK_TYPE` are honored)
 
 `bench.sh` honors the same environment variables. Precedence: defaults < `NUM_ITERATIONS`/`POOL_SIZE`/`TASK_SIZE`/`TASK_TYPE` (environment) < `-s`/`-i`/`-t`/`-n` (flags). `POOL_SIZE` is capped at 256 (auto-detected values are not capped), `NUM_ITERATIONS` at 10,000,000 and `TASK_SIZE` at 10,000; empty values are rejected, not silently defaulted.
 
