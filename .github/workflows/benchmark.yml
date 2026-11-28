@@ -5,6 +5,16 @@ on:
   schedule:
     - cron: '0 3 * * *'
 
+# Serialize runs of this workflow — a scheduled and a manual run must not
+# interleave on the shared self-hosted runner. The concurrency group is
+# scoped to this workflow, not to other workflows or other repositories.
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
   benchmark:
     if: github.repository == 'poolifier/benchmark'
@@ -13,25 +23,43 @@ jobs:
       labels: [self-hosted, benchmark]
     env:
       BENCHER_PROJECT: poolifier-benchmark
-      BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
       BENCHER_ADAPTER: shell_hyperfine
       BENCHER_TESTBED: self-hosted
+    # The benchmark duration is not pinned down (12 pools x ~100k iterations).
+    # The 60-minute job budget is a best estimate; raise it if the reference
+    # run exceeds it.
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 26.x
           check-latest: true
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        with:
-          cache: true
+          cache: 'pnpm'
+      - name: Check hyperfine
+        run: |
+          if ! command -v hyperfine >/dev/null 2>&1; then
+            echo "Error: hyperfine not found on the runner (see the README 'Install hyperfine' step)"
+            exit 1
+          fi
       - name: Install dependencies
         run: pnpm install --ignore-scripts --frozen-lockfile
-      - uses: bencherdev/bencher@7c748f965da066591dfbb1165b37ff6558626b04 # main
+      - name: Run smoke test
+        timeout-minutes: 10
+        run: pnpm test
+      - name: Setup bencher
+        if: github.ref == 'refs/heads/main'
+        uses: bencherdev/bencher@7c748f965da066591dfbb1165b37ff6558626b04 # main
+        env:
+          BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
       - name: Run benchmark
+        if: github.ref == 'refs/heads/main'
+        env:
+          BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
         run: |
           bencher run \
           --branch main \

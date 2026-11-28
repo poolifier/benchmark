@@ -1,11 +1,51 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+if ! _config=$(node -p 'const u = require("./utils.cjs"); [u.MAX_POOL_SIZE, u.MAX_ITERATIONS, u.MAX_TASK_SIZE, u.BenchmarkDefaults.taskSize, u.BenchmarkDefaults.numIterations, u.BenchmarkDefaults.taskType, Object.values(u.TaskTypes).join("|")].join(" ")'); then
+  echo "Error: cannot read caps and defaults from utils.cjs" >&2
+  exit 1
+fi
+read -r MAX_POOL_SIZE MAX_ITERATIONS MAX_TASK_SIZE DEFAULT_TASK_SIZE DEFAULT_ITERATIONS DEFAULT_TASK_TYPE TASK_TYPE_CHOICES <<<"$_config"
+unset _config
+
+usage_text() {
+    echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <${TASK_TYPE_CHOICES}>] [-n <task size>] [-h]"
+}
+
 usage() {
-    echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <CPU_INTENSIVE|IO_INTENSIVE>] [-n <number of tasks>]" 1>&2
+    usage_text 1>&2
     exit 1
 }
 
-while getopts "s:i:t:n:h" option
+validate_int() {
+    local name="$1" value="$2" min="$3" max="${4:-}"
+    if [[ -z "$value" ]]; then
+        echo "Error: $name is required (got an empty value)" >&2
+        usage
+    fi
+    if [[ ! "$value" =~ ^[0-9]+$ ]]; then
+        echo "Error: $name must be a non-negative integer, got '$value'" >&2
+        usage
+    fi
+    # Compare with awk rather than bash arithmetic: `[[ "$value" -lt "$min" ]]`
+    # misparses leading zeros (octal) and overflows on huge integers, printing
+    # an error but continuing with an inconsistent value.
+    local belowMin aboveMax
+    belowMin=$(awk -v v="$value" -v m="$min" 'BEGIN { print (v + 0 < m + 0) ? "1" : "0" }')
+    if [[ "$belowMin" == "1" ]]; then
+        echo "Error: $name must be >= $min, got '$value'" >&2
+        usage
+    fi
+    if [[ -n "$max" ]]; then
+        aboveMax=$(awk -v v="$value" -v m="$max" 'BEGIN { print (v + 0 > m + 0) ? "1" : "0" }')
+        if [[ "$aboveMax" == "1" ]]; then
+            echo "Error: $name must be <= $max, got '$value'" >&2
+            usage
+        fi
+    fi
+}
+
+while getopts ":s:i:t:n:h" option
 do
   case "${option}" in
     s)
@@ -25,35 +65,113 @@ do
       usage
       ;;
     \?)
-      # Invalid option
       echo "Error: Unknown or invalid option for '-${OPTARG}'" >&2;
       usage
       ;;
-    *|h)
+    h)
+      usage_text
+      exit 0
+      ;;
+    *)
       usage
       ;;
   esac
 done
 
-taskType=${taskType:-'CPU_INTENSIVE'}
-taskSize=${taskSize:-1000}
-poolSize=${poolSize:-$(nproc --all)}
-numIterations=${iterations:-100000}
+if (( OPTIND <= $# )); then
+  echo "Error: unexpected arguments: ${*:$OPTIND}" >&2
+  usage
+fi
 
-echo 'Running benchmarks with pool size:' ${poolSize}', number of iterations:' ${numIterations}', task type:' ${taskType} 'and task size:' ${taskSize}
+# Precedence: defaults < env < flags. Empty values are rejected post-merge so a
+# flag can override an empty env var.
+# Captured before merging: drives the empty-value rejection and flag-over-empty-env.
+taskSizeGiven=0
+[[ -n "${taskSize+x}" || -n "${TASK_SIZE+x}" ]] && taskSizeGiven=1
+iterationsGiven=0
+[[ -n "${iterations+x}" || -n "${NUM_ITERATIONS+x}" ]] && iterationsGiven=1
+poolSizeGiven=0
+[[ -n "${poolSize+x}" || -n "${POOL_SIZE+x}" ]] && poolSizeGiven=1
+
+if [[ -n "${taskSize+x}" ]]; then
+  taskSize=${taskSize}
+elif [[ -n "${TASK_SIZE+x}" ]]; then
+  taskSize=${TASK_SIZE}
+else
+  taskSize="$DEFAULT_TASK_SIZE"
+fi
+if [[ -n "${iterations+x}" ]]; then
+  numIterations=${iterations}
+elif [[ -n "${NUM_ITERATIONS+x}" ]]; then
+  numIterations=${NUM_ITERATIONS}
+else
+  numIterations="$DEFAULT_ITERATIONS"
+fi
+if [[ -n "${taskType+x}" ]]; then
+  taskType=${taskType}
+elif [[ -n "${TASK_TYPE+x}" ]]; then
+  taskType=${TASK_TYPE}
+else
+  taskType="$DEFAULT_TASK_TYPE"
+fi
+# Pool size: flag > env > auto-detect. Auto-detect stays unset — scripts apply
+# the canonical default, which is never capped, so it never needs to be exported.
+if [[ -n "${poolSize+x}" ]]; then
+  poolSize=${poolSize}
+elif [[ -n "${POOL_SIZE+x}" ]]; then
+  poolSize=${POOL_SIZE}
+else
+  poolSize=""
+fi
+
+# Trim leading/trailing whitespace in the merged values, consistent with
+# parseIntOr (the scripts), so the CLI accepts what the scripts already accept.
+for _var in taskSize numIterations poolSize taskType; do
+  _val=${!_var}
+  while [[ "$_val" =~ ^[[:space:]]+ ]]; do _val="${_val#?}"; done
+  while [[ "$_val" =~ [[:space:]]+$ ]]; do _val="${_val%?}"; done
+  printf -v "$_var" '%s' "$_val"
+done
+unset _val _var
+
+if [[ "$taskSizeGiven" == "1" ]]; then
+  validate_int "task size" "$taskSize" 0 $MAX_TASK_SIZE
+fi
+if [[ "$iterationsGiven" == "1" ]]; then
+  validate_int "iterations" "$numIterations" 1 $MAX_ITERATIONS
+fi
+if [[ "$poolSizeGiven" == "1" ]]; then
+  validate_int "pool size" "$poolSize" 1 $MAX_POOL_SIZE
+fi
+
+if [[ -z "${taskType}" ]]; then
+  echo "Error: task type cannot be empty (got an empty value)" >&2
+  usage
+fi
+
+if [[ ! "${taskType}" =~ ^(${TASK_TYPE_CHOICES})$ ]]; then
+  echo "Error: Invalid task type '${taskType}'. Expected ${TASK_TYPE_CHOICES//|/ or }." >&2
+  usage
+fi
+
+if [[ -n "${poolSize}" ]]; then
+  echo "Running benchmarks with pool size: ${poolSize}, number of iterations: ${numIterations}, task type: ${taskType} and task size: ${taskSize}"
+else
+  echo "Running benchmarks with pool size: auto, number of iterations: ${numIterations}, task type: ${taskType} and task size: ${taskSize}"
+fi
 export NODE_ENV=production
-export TASK_TYPE=${taskType}
-export TASK_SIZE=${taskSize}
-export POOL_SIZE=${poolSize}
-export NUM_ITERATIONS=${numIterations}
-case "$OSTYPE" in
-  darwin*)
-    caffeinate ./hyperfine_benchmarks.sh
-    ;;
-  linux*)
-    systemd-inhibit --what=idle ./hyperfine_benchmarks.sh
-    ;;
-  *)
-    echo "Unsupported $OSTYPE"
-    ;;
-esac
+export TASK_TYPE="${taskType}"
+export TASK_SIZE="${taskSize}"
+export NUM_ITERATIONS="${numIterations}"
+if [[ -n "${poolSize}" ]]; then
+  export POOL_SIZE="${poolSize}"
+fi
+
+if [[ "$OSTYPE" == darwin* ]] && command -v caffeinate >/dev/null 2>&1; then
+  caffeinate ./hyperfine_benchmarks.sh
+elif [[ "$OSTYPE" == linux* ]] && command -v systemd-inhibit >/dev/null 2>&1; then
+  systemd-inhibit --what=idle ./hyperfine_benchmarks.sh
+else
+  echo "Warning: no idle-prevention tool available for $OSTYPE; continuing without it" >&2
+  ./hyperfine_benchmarks.sh
+fi

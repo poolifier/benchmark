@@ -1,21 +1,40 @@
 import { concurrent } from '@bitair/concurrent.js'
 
-import { BenchmarkDefaults, executeAsyncFn } from './utils.cjs'
+import {
+  BenchmarkDefaults,
+  executeAsyncFn,
+  MAX_ITERATIONS,
+  MAX_POOL_SIZE,
+  MAX_TASK_SIZE,
+  parseIntOr,
+} from './utils.cjs'
 
-const size =
-  Number.parseInt(process.env.POOL_SIZE) || BenchmarkDefaults.poolSize
-const numIterations =
-  Number.parseInt(process.env.NUM_ITERATIONS) || BenchmarkDefaults.numIterations
+const poolSize = parseIntOr(
+  process.env.POOL_SIZE,
+  BenchmarkDefaults.poolSize,
+  1,
+  MAX_POOL_SIZE
+)
+const numIterations = parseIntOr(
+  process.env.NUM_ITERATIONS,
+  BenchmarkDefaults.numIterations,
+  1,
+  MAX_ITERATIONS
+)
 const data = {
-  taskSize:
-    Number.parseInt(process.env.TASK_SIZE) || BenchmarkDefaults.taskSize,
-  taskType: process.env.TASK_TYPE || BenchmarkDefaults.taskType,
+  taskSize: parseIntOr(
+    process.env.TASK_SIZE,
+    BenchmarkDefaults.taskSize,
+    0,
+    MAX_TASK_SIZE
+  ),
+  taskType: process.env.TASK_TYPE ?? BenchmarkDefaults.taskType,
   test: 'MYBENCH',
 }
 
 concurrent.config({
-  maxThreads: size,
-  minThreads: size,
+  maxThreads: poolSize,
+  minThreads: poolSize,
   threadIdleTimeout: BenchmarkDefaults.idleTimeout,
 })
 
@@ -23,9 +42,6 @@ const functionToBenchModule = concurrent.import(
   new URL('./functions/index.mjs', import.meta.url)
 )
 
-/**
- *
- */
 const run = async () => {
   const promises = new Set()
   for (let i = 0; i < numIterations; i++) {
