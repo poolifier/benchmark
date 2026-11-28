@@ -5,10 +5,10 @@ on:
   schedule:
     - cron: '0 3 * * *'
 
-# One benchmark at a time per branch — a scheduled and a manual run must not
-# interleave on the self-hosted runner.
+# One benchmark at a time on the self-hosted runner — a scheduled or manual
+# run must not interleave with another branch's run (the runner is shared).
 concurrency:
-  group: benchmark-${{ github.ref }}
+  group: benchmark
   cancel-in-progress: false
 
 permissions:
@@ -24,6 +24,9 @@ jobs:
       BENCHER_PROJECT: poolifier-benchmark
       BENCHER_ADAPTER: shell_hyperfine
       BENCHER_TESTBED: self-hosted
+    # The benchmark duration is not pinned down (12 pools x ~100k iterations).
+    # The 60-minute job budget is a best estimate; raise it if the reference
+    # run exceeds it.
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -33,19 +36,27 @@ jobs:
         with:
           node-version: 26.x
           check-latest: true
+          cache: 'pnpm'
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        with:
-          cache: true
+      - name: Check hyperfine
+        run: |
+          if ! command -v hyperfine >/dev/null 2>&1; then
+            echo "Error: hyperfine not found on the runner (see the README 'Install hyperfine' step)"
+            exit 1
+          fi
       - name: Install dependencies
         run: pnpm install --ignore-scripts --frozen-lockfile
       - name: Run smoke test
         timeout-minutes: 10
         run: pnpm test
-      - uses: bencherdev/bencher@7c748f965da066591dfbb1165b37ff6558626b04 # main
+      - name: Setup bencher
+        if: github.ref == 'refs/heads/main'
+        uses: bencherdev/bencher@7c748f965da066591dfbb1165b37ff6558626b04 # main
         env:
           BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
       - name: Run benchmark
+        if: github.ref == 'refs/heads/main'
         env:
           BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
         run: |

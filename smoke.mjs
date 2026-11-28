@@ -28,12 +28,20 @@ const maxStderrChars = 2048
 // read POOL_SIZE, NUM_ITERATIONS, TASK_SIZE and TASK_TYPE (see utils.cjs).
 // Nothing from the parent environment — in particular not BENCHER_API_TOKEN —
 // is inherited by the pool subprocesses.
+const taskType = process.env.TASK_TYPE ?? 'CPU_INTENSIVE'
+if (taskType !== 'CPU_INTENSIVE' && taskType !== 'IO_INTENSIVE') {
+  console.error(
+    `Error: Invalid task type '${taskType}'. Expected CPU_INTENSIVE or IO_INTENSIVE.`
+  )
+  // eslint-disable-next-line n/no-process-exit
+  process.exit(1)
+}
 const env = {
   NODE_ENV: 'production',
   NUM_ITERATIONS: process.env.NUM_ITERATIONS ?? '2',
   POOL_SIZE: process.env.POOL_SIZE ?? '2',
   TASK_SIZE: process.env.TASK_SIZE ?? '10',
-  TASK_TYPE: process.env.TASK_TYPE ?? 'CPU_INTENSIVE',
+  TASK_TYPE: taskType,
 }
 
 const run = script =>
@@ -54,7 +62,7 @@ const run = script =>
       return
     }
     let stderr = ''
-    child.stderr.on('data', chunk => {
+    child.stderr?.on('data', chunk => {
       if (stderr.length < maxStderrChars) {
         stderr += chunk.toString()
         if (stderr.length > maxStderrChars) {
