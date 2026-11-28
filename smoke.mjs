@@ -21,7 +21,8 @@ const scripts = [
 
 const timeoutMs = 90000
 const maxConcurrency = 4
-const maxStderrBytes = 2048
+// Cap stderr capture at 2048 UTF-16 chars (string length, not bytes).
+const maxStderrChars = 2048
 
 // Explicit minimal environment for the children: benchmark scripts only
 // read POOL_SIZE, NUM_ITERATIONS, TASK_SIZE and TASK_TYPE (see utils.cjs).
@@ -44,10 +45,10 @@ const run = script =>
     })
     let stderr = ''
     child.stderr.on('data', chunk => {
-      if (stderr.length < maxStderrBytes) {
+      if (stderr.length < maxStderrChars) {
         stderr += chunk.toString()
-        if (stderr.length > maxStderrBytes) {
-          stderr = stderr.slice(0, maxStderrBytes)
+        if (stderr.length > maxStderrChars) {
+          stderr = stderr.slice(0, maxStderrChars)
         }
       }
     })

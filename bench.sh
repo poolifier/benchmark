@@ -2,8 +2,12 @@
 
 set -euo pipefail
 
+usage_text() {
+    echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <CPU_INTENSIVE|IO_INTENSIVE>] [-n <task size>] [-h]"
+}
+
 usage() {
-    echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <CPU_INTENSIVE|IO_INTENSIVE>] [-n <number of tasks>] [-h]" 1>&2
+    usage_text 1>&2
     exit 1
 }
 
@@ -53,7 +57,7 @@ do
       usage
       ;;
     h)
-      echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <CPU_INTENSIVE|IO_INTENSIVE>] [-n <number of tasks>] [-h]"
+      usage_text
       exit 0
       ;;
     *)
