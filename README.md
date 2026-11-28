@@ -9,8 +9,7 @@
 
 ## Description
 
-To compare poolifier pools performance vs other pools performance we chose to use [hyperfine](https://github.com/sharkdp/hyperfine).  
-We chose to use this tool because it allows to run isolated Node.js processes so each pool does not impact each other.
+To compare poolifier pools with other worker pools, we use [hyperfine](https://github.com/sharkdp/hyperfine), which runs each pool in an isolated Node.js process so that no pool impacts another.
 
 - External pools with which we compare the poolifier results:
   - [piscina](https://github.com/piscinajs/piscina)
@@ -23,7 +22,7 @@ We chose to use this tool because it allows to run isolated Node.js processes so
 > :information_source: **nanothreads is not currently measured**: the `fixed-nanothreads.mjs` script is present but commented out in `hyperfine_benchmarks.sh`, and no dynamic variant exists. It is listed above for historical reasons.
 
 - External pools with which we used to compare the poolifier results:
-  - [node-worker-threads-pool](https://github.com/SUCHMOKUO/node-worker-threads-pool): removed because it does not support dynamic modules import or import outside the task function. The task function is expected to be self-contained, which makes it difficult to use in real world application without ugly hacks.
+  - [node-worker-threads-pool](https://github.com/SUCHMOKUO/node-worker-threads-pool): removed because it does not support dynamic module imports or importing the task function outside the worker; the task function is expected to be self-contained, which makes it impractical to use without ugly hacks.
   - [worker-threads-pool](https://github.com/watson/worker-threads-pool): removed because unmaintained since more than 4 years.
   - [threadwork](https://github.com/kevlened/threadwork): removed because unmaintained since more than 3 years.
   - [microjob](https://github.com/wilk/microjob): removed because unmaintained since more than 5 years.
@@ -40,7 +39,7 @@ Each measured pool has two variants in this repository:
 
 ## Usage
 
-To run the benchmark versus other worker pools you will need to:
+To run the benchmark, you will need to:
 
 - [Install hyperfine](https://github.com/sharkdp/hyperfine#installation)
 - Clone the [benchmark repository](https://github.com/poolifier/benchmark)
