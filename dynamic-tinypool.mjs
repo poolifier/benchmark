@@ -8,8 +8,8 @@ import {
   runBenchmark,
 } from './utils.cjs'
 
-const { numIterations, size, taskSize, taskType } = readEnv()
-const { maxWorkers, minWorkers } = poolCounts(size, true)
+const { numIterations, poolSize, taskSize, taskType } = readEnv()
+const { maxWorkers, minWorkers } = poolCounts(poolSize, true)
 
 const tinypool = new Tinypool({
   filename: './functions/function-to-bench.mjs',

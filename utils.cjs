@@ -71,7 +71,7 @@ const readEnv = () => ({
     1,
     MAX_ITERATIONS
   ),
-  size: parseIntOr(
+  poolSize: parseIntOr(
     process.env.POOL_SIZE,
     BenchmarkDefaults.poolSize,
     1,
@@ -86,11 +86,11 @@ const readEnv = () => ({
   taskType: process.env.TASK_TYPE ?? BenchmarkDefaults.taskType,
 })
 
-// Dynamic pools run with a floor of Math.floor(size / 2) (bounded by size);
-// fixed pools run with exactly size.
-const poolCounts = (size, dynamic) => ({
-  maxWorkers: size,
-  minWorkers: dynamic ? Math.floor(size / 2) : size,
+// Dynamic pools run with a floor of Math.floor(poolSize / 2) (bounded by poolSize);
+// fixed pools run with exactly poolSize.
+const poolCounts = (poolSize, dynamic) => ({
+  maxWorkers: poolSize,
+  minWorkers: dynamic ? Math.floor(poolSize / 2) : poolSize,
 })
 
 // The payload passed to every pool's task function.

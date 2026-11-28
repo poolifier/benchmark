@@ -8,8 +8,8 @@ import {
   readEnv,
 } from './utils.cjs'
 
-const { numIterations, size, taskSize, taskType } = readEnv()
-const { maxWorkers } = poolCounts(size, false)
+const { numIterations, poolSize, taskSize, taskType } = readEnv()
+const { maxWorkers } = poolCounts(poolSize, false)
 
 concurrent.config({
   maxThreads: maxWorkers,

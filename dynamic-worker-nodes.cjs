@@ -9,8 +9,8 @@ const {
   runBenchmark,
 } = require('./utils.cjs')
 
-const { numIterations, size, taskSize, taskType } = readEnv()
-const { maxWorkers, minWorkers } = poolCounts(size, true)
+const { numIterations, poolSize, taskSize, taskType } = readEnv()
+const { maxWorkers, minWorkers } = poolCounts(poolSize, true)
 
 const workerNodes = new WorkerNodes(require.resolve('./functions/index.cjs'), {
   maxWorkers,

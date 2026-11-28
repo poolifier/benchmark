@@ -2,8 +2,8 @@ import { FixedThreadPool, WorkerChoiceStrategies } from 'poolifier'
 
 import { makeData, poolCounts, readEnv, runBenchmark } from './utils.cjs'
 
-const { numIterations, size, taskSize, taskType } = readEnv()
-const { maxWorkers } = poolCounts(size, false)
+const { numIterations, poolSize, taskSize, taskType } = readEnv()
+const { maxWorkers } = poolCounts(poolSize, false)
 
 const fixedThreadPool = new FixedThreadPool(
   maxWorkers,

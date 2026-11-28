@@ -2,8 +2,8 @@ import { DynamicThreadPool, WorkerChoiceStrategies } from 'poolifier'
 
 import { makeData, poolCounts, readEnv, runBenchmark } from './utils.cjs'
 
-const { numIterations, size, taskSize, taskType } = readEnv()
-const { maxWorkers, minWorkers } = poolCounts(size, true)
+const { numIterations, poolSize, taskSize, taskType } = readEnv()
+const { maxWorkers, minWorkers } = poolCounts(poolSize, true)
 
 const dynamicThreadPool = new DynamicThreadPool(
   minWorkers,
