@@ -9,7 +9,7 @@ This project compares poolifier with the most popular Node.js worker pools (pisc
 ## Requirements
 
 - Node.js `^22.18.0 || >=24.3.0` (see `engines` in `package.json`)
-- pnpm `>=9.0.0` (see `packageManager` in `package.json`)
+- pnpm `>=9.0.0` (see `engines` in `package.json`); the repository pins `pnpm@12.23.0` via `packageManager`
 - [hyperfine](https://github.com/sharkdp/hyperfine#installation) (only for the full benchmark, not for the smoke test)
 
 ## How to run the benchmark
@@ -47,7 +47,7 @@ pnpm lint:fix      # eslint --fix (cached)
 
 ## Measurement modes
 
-Each measured pool ships two variants — `dynamic-*.mjs`/`.cjs` and `fixed-*.mjs`/`.cjs` (see the README's "Measurement modes" section). Dynamic pools exercise the pool across the `Math.floor(poolSize / 2)` … `poolSize` range; fixed pools run at exactly `poolSize`. Read the README before touching pool-specific options.
+Each measured pool ships two variants — `dynamic-*.mjs`/`.cjs` and `fixed-*.mjs`/`.cjs` (see the README's "Measurement modes" section). Dynamic pools are configured with a floor of `Math.floor(poolSize / 2)` and a maximum of `poolSize` workers; fixed pools are configured with exactly `poolSize`. The configured bounds are the reference, not an exact worker count — see the README's "Measurement modes" section for pool-specific semantics (e.g. worker-nodes treats `minWorkers` as an availability threshold) before touching pool-specific options.
 
 ## Pull requests
 
