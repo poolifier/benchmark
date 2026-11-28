@@ -48,10 +48,10 @@ To run the benchmark versus other worker pools you will need to:
 - Run the `./bench.sh` script
 - Run `pnpm test` for a quick smoke check of every measured pool (one small run per pool; `NUM_ITERATIONS`, `POOL_SIZE`, `TASK_SIZE` and `TASK_TYPE` are honored)
 
-`bench.sh` honors the same environment variables. Precedence: defaults < `NUM_ITERATIONS`/`POOL_SIZE`/`TASK_SIZE`/`TASK_TYPE` (environment) < `-s`/`-i`/`-t`/`-n` (flags). Pool size is capped at 256 (auto-detected values are not capped) and iterations at 10,000,000; empty values are rejected, not silently defaulted.
+`bench.sh` honors the same environment variables. Precedence: defaults < `NUM_ITERATIONS`/`POOL_SIZE`/`TASK_SIZE`/`TASK_TYPE` (environment) < `-s`/`-i`/`-t`/`-n` (flags). `POOL_SIZE` is capped at 256 (auto-detected values are not capped) and `NUM_ITERATIONS` at 10,000,000; empty values are rejected, not silently defaulted.
 
 > :warning: **Please be sure to use a quiet PC when you run the benchmark**
 
 ## [Results](https://bencher.dev/perf/poolifier-benchmark)
 
-CPU intensive task with 100k `factorial(1000)` operations submitted to each pool: [https://bencher.dev/perf/poolifier-benchmark](https://bencher.dev/perf/poolifier-benchmark).
+CPU intensive task with 100,000 `factorial(1000)` operations submitted to each pool: [bencher.dev](https://bencher.dev/perf/poolifier-benchmark).
