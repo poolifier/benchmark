@@ -85,32 +85,36 @@ fi
 
 # Precedence: defaults < environment variables < CLI flags. Explicitly empty
 # values (CLI flag or env var) are rejected after the effective value is
-# chosen, so a flag can still override an empty env var. The upper bounds
-# below mirror MAX_ITERATIONS/MAX_POOL_SIZE/MAX_TASK_SIZE in utils.cjs.
-readonly MAX_POOL_SIZE=256
-readonly MAX_ITERATIONS=10000000
-readonly MAX_TASK_SIZE=10000
+# chosen, so a flag can still override an empty env var. Bounds and defaults
+# are derived from the canonical configuration in utils.cjs (single source of
+# truth) so the CLI and the scripts enforce the same limits.
+if ! _config=$(node -p 'const u = require("./utils.cjs"); [u.MAX_POOL_SIZE, u.MAX_ITERATIONS, u.MAX_TASK_SIZE, u.BenchmarkDefaults.taskSize, u.BenchmarkDefaults.numIterations, u.BenchmarkDefaults.taskType].join(" ")'); then
+  echo "Error: cannot read caps and defaults from utils.cjs" >&2
+  exit 1
+fi
+read -r MAX_POOL_SIZE MAX_ITERATIONS MAX_TASK_SIZE DEFAULT_TASK_SIZE DEFAULT_ITERATIONS DEFAULT_TASK_TYPE <<<"$_config"
+unset _config
 
 if [[ -n "${taskSize+x}" ]]; then
   taskSize=${taskSize}
 elif [[ -n "${TASK_SIZE+x}" ]]; then
   taskSize=${TASK_SIZE}
 else
-  taskSize=1000
+  taskSize="$DEFAULT_TASK_SIZE"
 fi
 if [[ -n "${iterations+x}" ]]; then
   numIterations=${iterations}
 elif [[ -n "${NUM_ITERATIONS+x}" ]]; then
   numIterations=${NUM_ITERATIONS}
 else
-  numIterations=100000
+  numIterations="$DEFAULT_ITERATIONS"
 fi
 if [[ -n "${taskType+x}" ]]; then
   taskType=${taskType}
 elif [[ -n "${TASK_TYPE+x}" ]]; then
   taskType=${TASK_TYPE}
 else
-  taskType='CPU_INTENSIVE'
+  taskType="$DEFAULT_TASK_TYPE"
 fi
 
 if [[ -n "${taskSize+x}" || -n "${TASK_SIZE+x}" ]]; then
