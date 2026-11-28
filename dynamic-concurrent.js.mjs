@@ -2,10 +2,10 @@ import { concurrent } from '@bitair/concurrent.js'
 
 import {
   BenchmarkDefaults,
+  executeAsyncFn,
   makeData,
   poolCounts,
   readEnv,
-  runBenchmark,
 } from './utils.cjs'
 
 const { numIterations, size, taskSize, taskType } = readEnv()
@@ -21,11 +21,20 @@ const functionToBenchModule = concurrent.import(
   new URL('./functions/index.mjs', import.meta.url)
 )
 
-await runBenchmark(
-  async data => {
+const data = makeData({ taskSize, taskType })
+
+// sequential load-then-submit: each awaited load lets the task go out before
+// the next load starts (an un-awaited per-iteration preparation would burst
+// all loads before any task is dispatched)
+const run = async () => {
+  const promises = new Set()
+  for (let i = 0; i < numIterations; i++) {
     const { functionToBench } = await functionToBenchModule.load()
-    return functionToBench(data)
-  },
-  makeData({ taskSize, taskType }),
-  numIterations
-)
+    promises.add(functionToBench(data))
+  }
+  await Promise.all(promises)
+  // eslint-disable-next-line n/no-process-exit
+  process.exit()
+}
+
+await executeAsyncFn(run)
