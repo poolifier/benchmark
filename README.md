@@ -17,9 +17,6 @@ To compare poolifier pools with other worker pools, we use [hyperfine](https://g
   - [workerpool](https://github.com/josdejong/workerpool)
   - [worker-nodes](https://github.com/allegro/node-worker-nodes)
   - [concurrent.js](https://github.com/bitair-org/concurrent.js)
-  - [nanothreads](https://github.com/snuffyDev/nanothreads)
-
-> :information_source: **nanothreads is not currently measured**: the `fixed-nanothreads.mjs` script is present but commented out in `hyperfine_benchmarks.sh`, and no dynamic variant exists. It is listed above for historical reasons.
 
 - External pools with which we used to compare the poolifier results:
   - [node-worker-threads-pool](https://github.com/SUCHMOKUO/node-worker-threads-pool): removed because it does not support dynamic module imports or importing the task function outside the worker; the task function is expected to be self-contained, which makes it impractical to use without ugly hacks.
