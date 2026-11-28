@@ -60,12 +60,73 @@ const parseIntOr = (value, fallback, min = 0, max = undefined) => {
   return parsed
 }
 
+// Shared env parsing: every benchmark script reads the same four variables,
+// so the parsing rules live here. POOL_SIZE and NUM_ITERATIONS require >= 1
+// (at least one worker / iteration); TASK_SIZE allows 0 (a no-op task);
+// TASK_TYPE is free-form (kept as-is; validated downstream by the task function).
+const readEnv = () => ({
+  numIterations: parseIntOr(
+    process.env.NUM_ITERATIONS,
+    BenchmarkDefaults.numIterations,
+    1,
+    MAX_ITERATIONS
+  ),
+  poolSize: parseIntOr(
+    process.env.POOL_SIZE,
+    BenchmarkDefaults.poolSize,
+    1,
+    MAX_POOL_SIZE
+  ),
+  taskSize: parseIntOr(
+    process.env.TASK_SIZE,
+    BenchmarkDefaults.taskSize,
+    0,
+    MAX_TASK_SIZE
+  ),
+  taskType: process.env.TASK_TYPE ?? BenchmarkDefaults.taskType,
+})
+
+// Dynamic pools run with a floor of Math.floor(poolSize / 2) (bounded by poolSize);
+// fixed pools run with exactly poolSize.
+const poolCounts = (poolSize, dynamic) => ({
+  maxWorkers: poolSize,
+  minWorkers: dynamic ? Math.floor(poolSize / 2) : poolSize,
+})
+
+// The payload passed to every pool's task function.
+const makeData = ({ taskSize, taskType }) => ({
+  taskSize,
+  taskType,
+  test: 'MYBENCH',
+})
+
+// Submit numIterations tasks and exit cleanly when they settle; errors print
+// and exit non-zero, mirroring executeAsyncFn.
+const runBenchmark = async (execute, data, numIterations) => {
+  try {
+    const promises = new Set()
+    for (let i = 0; i < numIterations; i++) {
+      promises.add(execute(data))
+    }
+    await Promise.all(promises)
+    // eslint-disable-next-line n/no-process-exit
+    process.exit(0)
+  } catch (error) {
+    console.error(error)
+    // eslint-disable-next-line n/no-process-exit
+    process.exit(1)
+  }
+}
 module.exports = {
   BenchmarkDefaults,
   executeAsyncFn,
+  makeData,
   MAX_ITERATIONS,
   MAX_POOL_SIZE,
   MAX_TASK_SIZE,
   parseIntOr,
+  poolCounts,
+  readEnv,
+  runBenchmark,
   TaskTypes,
 }

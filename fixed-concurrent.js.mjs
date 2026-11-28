@@ -3,38 +3,17 @@ import { concurrent } from '@bitair/concurrent.js'
 import {
   BenchmarkDefaults,
   executeAsyncFn,
-  MAX_ITERATIONS,
-  MAX_POOL_SIZE,
-  MAX_TASK_SIZE,
-  parseIntOr,
+  makeData,
+  poolCounts,
+  readEnv,
 } from './utils.cjs'
 
-const poolSize = parseIntOr(
-  process.env.POOL_SIZE,
-  BenchmarkDefaults.poolSize,
-  1,
-  MAX_POOL_SIZE
-)
-const numIterations = parseIntOr(
-  process.env.NUM_ITERATIONS,
-  BenchmarkDefaults.numIterations,
-  1,
-  MAX_ITERATIONS
-)
-const data = {
-  taskSize: parseIntOr(
-    process.env.TASK_SIZE,
-    BenchmarkDefaults.taskSize,
-    0,
-    MAX_TASK_SIZE
-  ),
-  taskType: process.env.TASK_TYPE ?? BenchmarkDefaults.taskType,
-  test: 'MYBENCH',
-}
+const { numIterations, poolSize, taskSize, taskType } = readEnv()
+const { maxWorkers } = poolCounts(poolSize, false)
 
 concurrent.config({
-  maxThreads: poolSize,
-  minThreads: poolSize,
+  maxThreads: maxWorkers,
+  minThreads: maxWorkers,
   threadIdleTimeout: BenchmarkDefaults.idleTimeout,
 })
 
@@ -42,6 +21,11 @@ const functionToBenchModule = concurrent.import(
   new URL('./functions/index.mjs', import.meta.url)
 )
 
+const data = makeData({ taskSize, taskType })
+
+// sequential load-then-submit: each awaited load lets the task go out before
+// the next load starts (an un-awaited per-iteration preparation would burst
+// all loads before any task is dispatched)
 const run = async () => {
   const promises = new Set()
   for (let i = 0; i < numIterations; i++) {
