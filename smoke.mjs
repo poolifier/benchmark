@@ -30,14 +30,15 @@ const maxStderrChars = 2048
 // is inherited by the pool subprocesses.
 const env = {
   NODE_ENV: 'production',
-  NUM_ITERATIONS: process.env.NUM_ITERATIONS || '2',
-  POOL_SIZE: process.env.POOL_SIZE || '2',
-  TASK_SIZE: process.env.TASK_SIZE || '10',
+  NUM_ITERATIONS: process.env.NUM_ITERATIONS ?? '2',
+  POOL_SIZE: process.env.POOL_SIZE ?? '2',
+  TASK_SIZE: process.env.TASK_SIZE ?? '10',
   TASK_TYPE: process.env.TASK_TYPE || 'CPU_INTENSIVE',
 }
 
 const run = script =>
   new Promise(resolve => {
+    let settled = false
     const child = spawn(process.execPath, [script], {
       cwd: rootDir,
       env,
@@ -54,18 +55,23 @@ const run = script =>
     })
     const timer = setTimeout(() => {
       child.kill('SIGKILL')
-      resolve({
+      finish({
         error: new Error(`timeout after ${timeoutMs}ms`),
         ok: false,
         script,
       })
     }, timeoutMs)
-    child.on('close', code => {
+    const finish = result => {
+      if (settled) return
+      settled = true
       clearTimeout(timer)
+      resolve(result)
+    }
+    child.on('close', code => {
       if (code === 0) {
-        resolve({ ok: true, script })
+        finish({ ok: true, script })
       } else {
-        resolve({
+        finish({
           error: new Error(
             `exited with code ${code}${stderr ? `:\n${stderr.trim()}` : ''}`
           ),
@@ -75,8 +81,7 @@ const run = script =>
       }
     })
     child.on('error', error => {
-      clearTimeout(timer)
-      resolve({ error, ok: false, script })
+      finish({ error, ok: false, script })
     })
   })
 

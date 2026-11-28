@@ -25,14 +25,22 @@ const BenchmarkDefaults = {
 
 // Parse an integer, keeping 0 (valid) when min=0, and rejecting invalid values.
 // The fallback is only used when the value is absent (undefined/null); an
-// explicitly provided but invalid value (non-numeric, negative, unsafe, or
-// below min) throws a descriptive error instead of silently swapping in the
-// default.
+// explicitly provided but invalid value throws a descriptive error instead of
+// silently swapping in the default or truncating a prefix. Only pure decimal
+// digits are accepted (no negatives, floats, hex, exponents or partial prefixes).
 const parseIntOr = (value, fallback, min = 0) => {
   if (value === undefined || value === null) return fallback
-  const parsed = Number.parseInt(String(value), 10)
+  const str = String(value).trim()
+  if (!/^[0-9]+$/.test(str)) {
+    throw new Error(
+      `Invalid integer value: '${value}' (expected a non-negative decimal integer)`
+    )
+  }
+  const parsed = Number.parseInt(str, 10)
   if (!Number.isSafeInteger(parsed)) {
-    throw new Error(`Invalid integer value: '${value}'`)
+    throw new Error(
+      `Invalid integer value: '${value}' (exceeds safe integer range)`
+    )
   }
   if (parsed < min) {
     throw new Error(`Invalid integer value: '${value}' (must be >= ${min})`)

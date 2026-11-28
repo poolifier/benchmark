@@ -5,6 +5,12 @@ on:
   schedule:
     - cron: '0 3 * * *'
 
+# One benchmark at a time per branch — a scheduled and a manual run must not
+# interleave on the self-hosted runner.
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -16,9 +22,9 @@ jobs:
       labels: [self-hosted, benchmark]
     env:
       BENCHER_PROJECT: poolifier-benchmark
-      BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
       BENCHER_ADAPTER: shell_hyperfine
       BENCHER_TESTBED: self-hosted
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -36,7 +42,11 @@ jobs:
       - name: Run smoke test
         run: pnpm test
       - uses: bencherdev/bencher@18a624c09bfcad4ae6cf3095bd347e094d087eb3 # main
+        env:
+          BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
       - name: Run benchmark
+        env:
+          BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
         run: |
           bencher run \
           --branch main \

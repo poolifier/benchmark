@@ -12,7 +12,7 @@ usage() {
 }
 
 validate_int() {
-    local name="$1" value="$2" min="$3"
+    local name="$1" value="$2" min="$3" max="${4:-}"
     if [[ -z "$value" ]]; then
         echo "Error: $name is required (got an empty value)" >&2
         usage
@@ -24,11 +24,18 @@ validate_int() {
     # Compare with awk rather than bash arithmetic: `[[ "$value" -lt "$min" ]]`
     # misparses leading zeros (octal) and overflows on huge integers, printing
     # an error but continuing with an inconsistent value.
-    local belowMin
+    local belowMin aboveMax
     belowMin=$(awk -v v="$value" -v m="$min" 'BEGIN { print (v + 0 < m + 0) ? "1" : "0" }')
     if [[ "$belowMin" == "1" ]]; then
         echo "Error: $name must be >= $min, got '$value'" >&2
         usage
+    fi
+    if [[ -n "$max" ]]; then
+        aboveMax=$(awk -v v="$value" -v m="$max" 'BEGIN { print (v + 0 > m + 0) ? "1" : "0" }')
+        if [[ "$aboveMax" == "1" ]]; then
+            echo "Error: $name must be <= $max, got '$value'" >&2
+            usage
+        fi
     fi
 }
 
@@ -66,14 +73,25 @@ do
   esac
 done
 
+# Reject unexpected positional arguments instead of silently ignoring them.
+if (( OPTIND <= $# )); then
+  echo "Error: unexpected arguments: ${*:$OPTIND}" >&2
+  usage
+fi
+
 if [[ -n "${poolSize+x}" ]]; then
-  validate_int "pool size" "$poolSize" 1
+  validate_int "pool size" "$poolSize" 1 256
 fi
 if [[ -n "${iterations+x}" ]]; then
   validate_int "iterations" "$iterations" 1
 fi
 if [[ -n "${taskSize+x}" ]]; then
   validate_int "task size" "$taskSize" 0
+fi
+
+if [[ -n "${taskType+x}" && -z "${taskType}" ]]; then
+  echo "Error: task type cannot be empty (got an empty value)" >&2
+  usage
 fi
 
 taskType=${taskType:-'CPU_INTENSIVE'}

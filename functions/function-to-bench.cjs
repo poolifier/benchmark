@@ -20,15 +20,15 @@ const functionToBench = data => {
   data = data || {}
   data.taskType = data.taskType || BenchmarkDefaults.taskType
   data.taskSize = data.taskSize ?? BenchmarkDefaults.taskSize
-  if (data.taskType == null) throw new Error('Task type is required')
-  if (data.taskSize == null) throw new Error('Task size is required')
   if (typeof data.taskType !== 'string') {
     throw new Error('Task type must be a string')
   }
   if (!Number.isSafeInteger(data.taskSize)) {
     throw new Error('Task size must be an integer')
   }
-  if (data.taskSize < 0) throw new Error('Task size must be a positive number')
+  if (data.taskSize < 0) {
+    throw new Error('Task size must be a non-negative integer')
+  }
   const baseDirectory = `/tmp/poolifier-benchmarks/${randomInt(
     281474976710655
   )}`
