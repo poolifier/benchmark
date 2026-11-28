@@ -42,9 +42,6 @@ const dynamicThreadPool = new DynamicThreadPool(
   }
 )
 
-/**
- *
- */
 const run = async () => {
   const promises = new Set()
   for (let i = 0; i < numIterations; i++) {

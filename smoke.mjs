@@ -11,9 +11,8 @@ import {
 
 const rootDir = fileURLToPath(new URL('./', import.meta.url))
 
-// The measured pools are derived from the benchmark driver so the smoke test
-// cannot silently drift from what hyperfine runs (single source of truth).
-// Commented-out variants (e.g. nanothreads) are excluded automatically.
+// Measured pools are derived from the benchmark driver so the smoke test cannot
+// silently drift from what hyperfine runs (commented-out variants excluded).
 const scripts = readFileSync(
   new URL('./hyperfine_benchmarks.sh', import.meta.url),
   'utf8'
@@ -27,10 +26,6 @@ const maxConcurrency = 4
 // Cap stderr capture at 2048 UTF-16 chars (string length, not bytes).
 const maxStderrChars = 2048
 
-// Explicit minimal environment for the children: benchmark scripts only
-// read POOL_SIZE, NUM_ITERATIONS, TASK_SIZE and TASK_TYPE (see utils.cjs).
-// Nothing from the parent environment — in particular not BENCHER_API_TOKEN —
-// is inherited by the pool subprocesses.
 const taskType = process.env.TASK_TYPE ?? 'CPU_INTENSIVE'
 if (taskType !== 'CPU_INTENSIVE' && taskType !== 'IO_INTENSIVE') {
   console.error(
@@ -53,6 +48,8 @@ try {
   // eslint-disable-next-line n/no-process-exit
   process.exit(1)
 }
+// Minimal explicit env for children: benchmark scripts only read the four vars
+// below; BENCHER_API_TOKEN and everything else must not leak in.
 const env = {
   NODE_ENV: 'production',
   NUM_ITERATIONS: String(smokeIterations),

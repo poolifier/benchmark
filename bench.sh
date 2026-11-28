@@ -59,7 +59,6 @@ do
       usage
       ;;
     \?)
-      # Invalid option
       echo "Error: Unknown or invalid option for '-${OPTARG}'" >&2;
       usage
       ;;
@@ -73,17 +72,13 @@ do
   esac
 done
 
-# Reject unexpected positional arguments instead of silently ignoring them.
 if (( OPTIND <= $# )); then
   echo "Error: unexpected arguments: ${*:$OPTIND}" >&2
   usage
 fi
 
-# Precedence: defaults < environment variables < CLI flags. Explicitly empty
-# values (CLI flag or env var) are rejected after the effective value is
-# chosen, so a flag can still override an empty env var. Bounds and defaults
-# are derived from the canonical configuration in utils.cjs (single source of
-# truth) so the CLI and the scripts enforce the same limits.
+# Precedence: defaults < env < flags. Empty values are rejected post-merge so a
+# flag can override an empty env var. Caps and defaults come from utils.cjs.
 if ! _config=$(node -p 'const u = require("./utils.cjs"); [u.MAX_POOL_SIZE, u.MAX_ITERATIONS, u.MAX_TASK_SIZE, u.BenchmarkDefaults.taskSize, u.BenchmarkDefaults.numIterations, u.BenchmarkDefaults.taskType].join(" ")'); then
   echo "Error: cannot read caps and defaults from utils.cjs" >&2
   exit 1
@@ -91,9 +86,7 @@ fi
 read -r MAX_POOL_SIZE MAX_ITERATIONS MAX_TASK_SIZE DEFAULT_TASK_SIZE DEFAULT_ITERATIONS DEFAULT_TASK_TYPE <<<"$_config"
 unset _config
 
-# Presence of a CLI flag or environment variable is captured before merging —
-# it drives the "empty value" rejection and is what allows a flag to override
-# an empty env var.
+# Captured before merging: drives the empty-value rejection and flag-over-empty-env.
 taskSizeGiven=0
 [[ -n "${taskSize+x}" || -n "${TASK_SIZE+x}" ]] && taskSizeGiven=1
 iterationsGiven=0
@@ -122,9 +115,8 @@ elif [[ -n "${TASK_TYPE+x}" ]]; then
 else
   taskType="$DEFAULT_TASK_TYPE"
 fi
-# Pool size: CLI flag > env var > auto-detect. Auto-detect stays unset — the
-# scripts apply the canonical default (BenchmarkDefaults.poolSize), which is
-# never capped, so an auto-detected count never needs to be exported.
+# Pool size: flag > env > auto-detect. Auto-detect stays unset — scripts apply
+# the canonical default, which is never capped, so it never needs to be exported.
 if [[ -n "${poolSize+x}" ]]; then
   poolSize=${poolSize}
 elif [[ -n "${POOL_SIZE+x}" ]]; then

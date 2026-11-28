@@ -1,9 +1,5 @@
-// node:os availableParallelism requires Node 18.14+/19.4+, above the declared
-// engines floor (>=18.0.0). The floor is already stale: poolifier (this repo's
-// main subject) requires ^22.18.0 || >=24.3.0, so the feature is available in
-// every supported environment. Loading poolifier just for this one re-export
-// would pull cluster/fs/worker_threads/async_hooks into every worker.
-// eslint-disable-next-line n/no-unsupported-features/node-builtins
+// node:os avoids loading poolifier just for availableParallelism, which would
+// pull cluster/fs/worker_threads/async_hooks into every worker.
 const { availableParallelism } = require('node:os')
 
 const executeAsyncFn = async fn => {
@@ -21,9 +17,8 @@ const TaskTypes = {
   IO_INTENSIVE: 'IO_INTENSIVE',
 }
 
-// Shared caps: the CLI (bench.sh) and the scripts (via parseIntOr) enforce the
-// same upper bounds so a misconfigured value fails fast in one place instead of
-// silently hanging a runner.
+// Shared caps: CLI (bench.sh) and scripts (via parseIntOr) enforce the same
+// upper bounds so a misconfigured value fails fast in one place.
 const MAX_ITERATIONS = 10000000
 const MAX_POOL_SIZE = 256
 const MAX_TASK_SIZE = 10000
@@ -36,11 +31,9 @@ const BenchmarkDefaults = {
   taskType: TaskTypes.CPU_INTENSIVE,
 }
 
-// Parse an integer, keeping 0 (valid) when min=0, and rejecting invalid values.
-// The fallback is only used when the value is absent (undefined/null); an
-// explicitly provided but invalid value throws a descriptive error instead of
-// silently swapping in the default or truncating a prefix. Only pure decimal
-// digits are accepted (no negatives, floats, hex, exponents or partial prefixes).
+// Parse an integer, keeping 0 (valid) when min=0, rejecting invalid values.
+// Fallback is used only when the value is absent; an explicitly provided but
+// invalid value throws a descriptive error instead of silently swapping in the default.
 const parseIntOr = (value, fallback, min = 0, max = undefined) => {
   if (value === undefined || value === null) return fallback
   const str = String(value).trim()

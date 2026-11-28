@@ -39,9 +39,6 @@ const piscina = new Piscina({
   minThreads: Math.floor(poolSize / 2),
 })
 
-/**
- *
- */
 const run = async () => {
   const promises = new Set()
   for (let i = 0; i < numIterations; i++) {

@@ -41,9 +41,6 @@ const workerPool = workerpool.pool(
   }
 )
 
-/**
- *
- */
 const run = async () => {
   const promises = new Set()
   for (let i = 0; i < numIterations; i++) {

@@ -42,9 +42,6 @@ const functionToBenchModule = concurrent.import(
   new URL('./functions/index.mjs', import.meta.url)
 )
 
-/**
- *
- */
 const run = async () => {
   const promises = new Set()
   for (let i = 0; i < numIterations; i++) {

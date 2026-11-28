@@ -39,9 +39,6 @@ const workerNodes = new WorkerNodes(require.resolve('./functions/index.cjs'), {
   taskTimeout: BenchmarkDefaults.idleTimeout,
 })
 
-/**
- *
- */
 const run = async () => {
   const promises = new Set()
   for (let i = 0; i < numIterations; i++) {
