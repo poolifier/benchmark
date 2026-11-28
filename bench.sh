@@ -7,7 +7,7 @@ usage() {
     exit 1
 }
 
-while getopts "s:i:t:n:h" option
+while getopts ":s:i:t:n:h" option
 do
   case "${option}" in
     s)

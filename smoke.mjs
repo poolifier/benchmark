@@ -88,5 +88,4 @@ console.log(
   `smoke: ${results.length - failed.length}/${results.length} pools OK`
 )
 
-// eslint-disable-next-line n/no-process-exit
-process.exit(failed.length === 0 ? 0 : 1)
+process.exitCode = failed.length === 0 ? 0 : 1

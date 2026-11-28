@@ -30,6 +30,8 @@ jobs:
           cache: true
       - name: Install dependencies
         run: pnpm install --ignore-scripts --frozen-lockfile
+      - name: Run smoke test
+        run: pnpm test
       - uses: bencherdev/bencher@18a624c09bfcad4ae6cf3095bd347e094d087eb3 # main
       - name: Run benchmark
         run: |

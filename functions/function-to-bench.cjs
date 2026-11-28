@@ -19,7 +19,7 @@ const functionToBench = data => {
   const { BenchmarkDefaults, TaskTypes } = require('./utils.cjs')
   data = data || {}
   data.taskType = data.taskType || BenchmarkDefaults.taskType
-  data.taskSize = data.taskSize || BenchmarkDefaults.taskSize
+  data.taskSize = data.taskSize ?? BenchmarkDefaults.taskSize
   if (data.taskType == null) throw new Error('Task type is required')
   if (data.taskSize == null) throw new Error('Task size is required')
   if (typeof data.taskType !== 'string') {
