@@ -9,7 +9,7 @@ import {
   parseIntOr,
 } from './utils.cjs'
 
-const size = parseIntOr(
+const poolSize = parseIntOr(
   process.env.POOL_SIZE,
   BenchmarkDefaults.poolSize,
   1,
@@ -33,7 +33,7 @@ const data = {
 }
 
 const fixedThreadPool = new FixedThreadPool(
-  size,
+  poolSize,
   './workers/poolifier/function-to-bench-worker.mjs',
   {
     enableTasksQueue: true,

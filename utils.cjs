@@ -1,4 +1,10 @@
-const { availableParallelism } = require('poolifier')
+// node:os availableParallelism requires Node 18.14+/19.4+, above the declared
+// engines floor (>=18.0.0). The floor is already stale: poolifier (this repo's
+// main subject) requires ^22.18.0 || >=24.3.0, so the feature is available in
+// every supported environment. Loading poolifier just for this one re-export
+// would pull cluster/fs/worker_threads/async_hooks into every worker.
+// eslint-disable-next-line n/no-unsupported-features/node-builtins
+const { availableParallelism } = require('node:os')
 
 const executeAsyncFn = async fn => {
   try {

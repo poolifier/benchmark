@@ -10,7 +10,7 @@ import {
   parseIntOr,
 } from './utils.cjs'
 
-const size = parseIntOr(
+const poolSize = parseIntOr(
   process.env.POOL_SIZE,
   BenchmarkDefaults.poolSize,
   1,
@@ -34,7 +34,7 @@ const data = {
 }
 
 const threadPool = new ThreadPool({
-  count: size,
+  count: poolSize,
   task: functionToBench,
 })
 

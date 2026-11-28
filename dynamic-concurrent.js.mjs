@@ -9,7 +9,7 @@ import {
   parseIntOr,
 } from './utils.cjs'
 
-const size = parseIntOr(
+const poolSize = parseIntOr(
   process.env.POOL_SIZE,
   BenchmarkDefaults.poolSize,
   1,
@@ -33,8 +33,8 @@ const data = {
 }
 
 concurrent.config({
-  maxThreads: size,
-  minThreads: Math.floor(size / 2),
+  maxThreads: poolSize,
+  minThreads: Math.floor(poolSize / 2),
   threadIdleTimeout: BenchmarkDefaults.idleTimeout,
 })
 

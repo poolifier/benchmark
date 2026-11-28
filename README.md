@@ -34,7 +34,7 @@ To compare poolifier pools with other worker pools, we use [hyperfine](https://g
 
 Each measured pool has two variants in this repository:
 
-- `dynamic-*.mjs` (or `.cjs`): configured with a minimum of `Math.floor(poolSize / 2)` and a maximum of `poolSize` workers. The exact floor depends on the pool's semantics (e.g. worker-nodes treats `minWorkers` as an availability threshold rather than a fixed count), so the configured bounds are the reference, not an exact worker count.
+- `dynamic-*.mjs` (or `.cjs`): configured with a minimum of `Math.floor(poolSize / 2)` and a maximum of `poolSize` workers. The exact floor depends on the pool's semantics — workerpool's `minWorkers` is a real lower-bound count, while worker-nodes treats `minWorkers` as an availability threshold rather than a fixed count — so the configured bounds are the reference, not an exact worker count.
 - `fixed-*.mjs` (or `.cjs`): the pool is configured with `poolSize` workers (no scale-down between a min and a max).
 
 ## Usage
@@ -51,6 +51,6 @@ To run the benchmark, you will need to:
 
 > :warning: **Please be sure to use a quiet PC when you run the benchmark**
 
-## [Results](https://bencher.dev/perf/poolifier-benchmark)
+## Results
 
-CPU intensive task with 100,000 `factorial(1000)` operations submitted to each pool: [bencher.dev](https://bencher.dev/perf/poolifier-benchmark).
+CPU intensive task (default `CPU_INTENSIVE` mode) with 100,000 `factorial(1000)` operations submitted to each pool: [bencher.dev](https://bencher.dev/perf/poolifier-benchmark).

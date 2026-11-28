@@ -9,7 +9,7 @@ import {
   parseIntOr,
 } from './utils.cjs'
 
-const size = parseIntOr(
+const poolSize = parseIntOr(
   process.env.POOL_SIZE,
   BenchmarkDefaults.poolSize,
   1,
@@ -35,8 +35,8 @@ const data = {
 const tinypool = new Tinypool({
   filename: './functions/function-to-bench.mjs',
   idleTimeout: BenchmarkDefaults.idleTimeout,
-  maxThreads: size,
-  minThreads: size,
+  maxThreads: poolSize,
+  minThreads: poolSize,
 })
 
 /**

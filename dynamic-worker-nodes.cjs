@@ -10,7 +10,7 @@ const {
   parseIntOr,
 } = require('./utils.cjs')
 
-const size = parseIntOr(
+const poolSize = parseIntOr(
   process.env.POOL_SIZE,
   BenchmarkDefaults.poolSize,
   1,
@@ -34,8 +34,8 @@ const data = {
 }
 
 const workerNodes = new WorkerNodes(require.resolve('./functions/index.cjs'), {
-  maxWorkers: size,
-  minWorkers: Math.floor(size / 2),
+  maxWorkers: poolSize,
+  minWorkers: Math.floor(poolSize / 2),
   taskTimeout: BenchmarkDefaults.idleTimeout,
 })
 

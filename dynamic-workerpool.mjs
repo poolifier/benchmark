@@ -9,7 +9,7 @@ import {
   parseIntOr,
 } from './utils.cjs'
 
-const size = parseIntOr(
+const poolSize = parseIntOr(
   process.env.POOL_SIZE,
   BenchmarkDefaults.poolSize,
   1,
@@ -35,8 +35,8 @@ const dataArray = [
 const workerPool = workerpool.pool(
   './workers/workerpool/function-to-bench-worker.mjs',
   {
-    maxWorkers: size,
-    minWorkers: Math.floor(size / 2),
+    maxWorkers: poolSize,
+    minWorkers: Math.floor(poolSize / 2),
     workerType: 'thread',
   }
 )

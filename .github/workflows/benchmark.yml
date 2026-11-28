@@ -5,8 +5,9 @@ on:
   schedule:
     - cron: '0 3 * * *'
 
-# One benchmark at a time on the self-hosted runner — a scheduled or manual
-# run must not interleave with another branch's run (the runner is shared).
+# Serialize runs of this workflow — a scheduled and a manual run must not
+# interleave on the shared self-hosted runner. The concurrency group is
+# scoped to this workflow, not to other workflows or other repositories.
 concurrency:
   group: benchmark
   cancel-in-progress: false
@@ -31,14 +32,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 26.x
           check-latest: true
           cache: 'pnpm'
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - name: Check hyperfine
         run: |
           if ! command -v hyperfine >/dev/null 2>&1; then

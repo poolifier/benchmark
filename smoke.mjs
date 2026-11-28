@@ -1,23 +1,26 @@
 import { spawn } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+
+import {
+  MAX_ITERATIONS,
+  MAX_POOL_SIZE,
+  MAX_TASK_SIZE,
+  parseIntOr,
+} from './utils.cjs'
 
 const rootDir = fileURLToPath(new URL('./', import.meta.url))
 
-// Keep in sync with the list in hyperfine_benchmarks.sh.
-const scripts = [
-  'dynamic-poolifier.mjs',
-  'fixed-poolifier.mjs',
-  'dynamic-piscina.mjs',
-  'fixed-piscina.mjs',
-  'dynamic-tinypool.mjs',
-  'fixed-tinypool.mjs',
-  'dynamic-workerpool.mjs',
-  'fixed-workerpool.mjs',
-  'dynamic-worker-nodes.cjs',
-  'fixed-worker-nodes.cjs',
-  'dynamic-concurrent.js.mjs',
-  'fixed-concurrent.js.mjs',
-]
+// The measured pools are derived from the benchmark driver so the smoke test
+// cannot silently drift from what hyperfine runs (single source of truth).
+// Commented-out variants (e.g. nanothreads) are excluded automatically.
+const scripts = readFileSync(
+  new URL('./hyperfine_benchmarks.sh', import.meta.url),
+  'utf8'
+)
+  .split('\n')
+  .filter(line => !line.trimStart().startsWith('#'))
+  .flatMap(line => [...line.matchAll(/'node ([^']+)'/g)].map(match => match[1]))
 
 const timeoutMs = 90000
 const maxConcurrency = 4
@@ -36,11 +39,25 @@ if (taskType !== 'CPU_INTENSIVE' && taskType !== 'IO_INTENSIVE') {
   // eslint-disable-next-line n/no-process-exit
   process.exit(1)
 }
+// Validate numeric values up front (defaults are intentionally small — smoke
+// runs a tiny workload). The scripts re-validate defensively downstream.
+let smokeIterations
+let smokePoolSize
+let smokeTaskSize
+try {
+  smokeIterations = parseIntOr(process.env.NUM_ITERATIONS, 2, 1, MAX_ITERATIONS)
+  smokePoolSize = parseIntOr(process.env.POOL_SIZE, 2, 1, MAX_POOL_SIZE)
+  smokeTaskSize = parseIntOr(process.env.TASK_SIZE, 10, 0, MAX_TASK_SIZE)
+} catch (error) {
+  console.error(`Error: ${error.message}`)
+  // eslint-disable-next-line n/no-process-exit
+  process.exit(1)
+}
 const env = {
   NODE_ENV: 'production',
-  NUM_ITERATIONS: process.env.NUM_ITERATIONS ?? '2',
-  POOL_SIZE: process.env.POOL_SIZE ?? '2',
-  TASK_SIZE: process.env.TASK_SIZE ?? '10',
+  NUM_ITERATIONS: String(smokeIterations),
+  POOL_SIZE: String(smokePoolSize),
+  TASK_SIZE: String(smokeTaskSize),
   TASK_TYPE: taskType,
 }
 
