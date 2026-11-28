@@ -3,7 +3,7 @@
 set -euo pipefail
 
 usage() {
-    echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <CPU_INTENSIVE|IO_INTENSIVE>] [-n <number of tasks>]" 1>&2
+    echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <CPU_INTENSIVE|IO_INTENSIVE>] [-n <number of tasks>] [-h]" 1>&2
     exit 1
 }
 
@@ -48,7 +48,7 @@ do
       usage
       ;;
     h)
-      echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <CPU_INTENSIVE|IO_INTENSIVE>] [-n <number of tasks>]"
+      echo "Usage: $0 [-s <pool size> -i <number of iterations> -t <CPU_INTENSIVE|IO_INTENSIVE>] [-n <number of tasks>] [-h]"
       exit 0
       ;;
     *)
@@ -81,22 +81,24 @@ case "${taskType}" in
 esac
 
 if [[ -z "${poolSize:-}" ]]; then
+  poolSize=""
   if [[ "$OSTYPE" == darwin* ]]; then
-    poolSize=$(sysctl -n hw.ncpu)
+    poolSize=$(sysctl -n hw.ncpu 2>/dev/null) || poolSize=""
   elif command -v nproc >/dev/null 2>&1; then
-    poolSize=$(nproc --all 2>/dev/null || nproc)
-  else
+    poolSize=$(nproc --all 2>/dev/null || nproc 2>/dev/null) || poolSize=""
+  fi
+  if [[ -z "$poolSize" ]]; then
     poolSize=4
     echo "Warning: cannot detect CPU count automatically; falling back to pool size ${poolSize}" >&2
   fi
 fi
 
-echo 'Running benchmarks with pool size:' ${poolSize}', number of iterations:' ${numIterations}', task type:' ${taskType} 'and task size:' ${taskSize}
+echo "Running benchmarks with pool size: ${poolSize}, number of iterations: ${numIterations}, task type: ${taskType} and task size: ${taskSize}"
 export NODE_ENV=production
-export TASK_TYPE=${taskType}
-export TASK_SIZE=${taskSize}
-export POOL_SIZE=${poolSize}
-export NUM_ITERATIONS=${numIterations}
+export TASK_TYPE="${taskType}"
+export TASK_SIZE="${taskSize}"
+export POOL_SIZE="${poolSize}"
+export NUM_ITERATIONS="${numIterations}"
 
 if [[ "$OSTYPE" == darwin* ]] && command -v caffeinate >/dev/null 2>&1; then
   caffeinate ./hyperfine_benchmarks.sh

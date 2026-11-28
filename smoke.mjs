@@ -19,63 +19,75 @@ const scripts = [
   'fixed-concurrent.js.mjs',
 ]
 
-const settings = {
+const timeoutMs = 90000
+const maxConcurrency = 4
+const maxStderrBytes = 2048
+
+// Explicit minimal environment for the children: benchmark scripts only
+// read POOL_SIZE, NUM_ITERATIONS, TASK_SIZE and TASK_TYPE (see utils.cjs).
+// Nothing from the parent environment — in particular not BENCHER_API_TOKEN —
+// is inherited by the pool subprocesses.
+const env = {
+  NODE_ENV: 'production',
   NUM_ITERATIONS: process.env.NUM_ITERATIONS || '2',
   POOL_SIZE: process.env.POOL_SIZE || '2',
   TASK_SIZE: process.env.TASK_SIZE || '10',
   TASK_TYPE: process.env.TASK_TYPE || 'CPU_INTENSIVE',
 }
 
-const timeoutMs = 90000
-
 const run = script =>
-  new Promise((resolve, reject) => {
+  new Promise(resolve => {
     const child = spawn(process.execPath, [script], {
       cwd: rootDir,
-      env: { ...process.env, NODE_ENV: 'production', ...settings },
-      stdio: ['ignore', 'pipe', 'pipe'],
-      timeout: timeoutMs,
+      env,
+      stdio: ['ignore', 'ignore', 'pipe'],
     })
-    let stdout = ''
     let stderr = ''
-    child.stdout.on('data', chunk => {
-      stdout += chunk
-    })
     child.stderr.on('data', chunk => {
-      stderr += chunk
+      if (stderr.length < maxStderrBytes) {
+        stderr += chunk.toString()
+        if (stderr.length > maxStderrBytes) {
+          stderr = stderr.slice(0, maxStderrBytes)
+        }
+      }
     })
     const timer = setTimeout(() => {
       child.kill('SIGKILL')
-      reject(new Error(`timeout after ${timeoutMs}ms`))
+      resolve({
+        error: new Error(`timeout after ${timeoutMs}ms`),
+        ok: false,
+        script,
+      })
     }, timeoutMs)
     child.on('close', code => {
       clearTimeout(timer)
-      if (code === 0) resolve({ script, stderr, stdout })
-      else {
-        reject(
-          new Error(
+      if (code === 0) {
+        resolve({ ok: true, script })
+      } else {
+        resolve({
+          error: new Error(
             `exited with code ${code}${stderr ? `:\n${stderr.trim()}` : ''}`
-          )
-        )
+          ),
+          ok: false,
+          script,
+        })
       }
     })
     child.on('error', error => {
       clearTimeout(timer)
-      reject(error)
+      resolve({ error, ok: false, script })
     })
   })
 
 const results = []
-for (const script of scripts) {
-  process.stdout.write(`running ${script} ... `)
-  try {
-    await run(script)
-    process.stdout.write('PASS\n')
-    results.push({ ok: true, script })
-  } catch (error) {
-    process.stdout.write('FAIL\n')
-    results.push({ error, ok: false, script })
-  }
+for (let i = 0; i < scripts.length; i += maxConcurrency) {
+  const chunk = scripts.slice(i, i + maxConcurrency)
+  const chunkResults = await Promise.all(chunk.map(run))
+  results.push(...chunkResults)
+}
+
+for (const result of results) {
+  console.log(`running ${result.script} ... ${result.ok ? 'PASS' : 'FAIL'}`)
 }
 
 console.log('')

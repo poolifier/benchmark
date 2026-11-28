@@ -36,7 +36,7 @@ We chose to use this tool because it allows to run isolated Node.js processes so
 Each measured pool has two variants in this repository:
 
 - `dynamic-*.mjs` (or `.cjs`): the pool scales between a minimum of `Math.floor(poolSize / 2)` and the maximum of `poolSize` workers.
-- `fixed-*.mjs` (or `.cjs`): the pool stays at exactly `poolSize` workers.
+- `fixed-*.mjs` (or `.cjs`): the pool is configured with `poolSize` workers (no scale-down between a min and a max).
 
 ## Usage
 
