@@ -18,8 +18,9 @@ const TaskTypes = {
 // Shared caps: the CLI (bench.sh) and the scripts (via parseIntOr) enforce the
 // same upper bounds so a misconfigured value fails fast in one place instead of
 // silently hanging a runner.
-const MAX_POOL_SIZE = 256
 const MAX_ITERATIONS = 10000000
+const MAX_POOL_SIZE = 256
+const MAX_TASK_SIZE = 10000
 
 const BenchmarkDefaults = {
   idleTimeout: 60000,
@@ -65,6 +66,7 @@ module.exports = {
   executeAsyncFn,
   MAX_ITERATIONS,
   MAX_POOL_SIZE,
+  MAX_TASK_SIZE,
   parseIntOr,
   TaskTypes,
 }

@@ -39,11 +39,20 @@ const env = {
 const run = script =>
   new Promise(resolve => {
     let settled = false
-    const child = spawn(process.execPath, [script], {
-      cwd: rootDir,
-      env,
-      stdio: ['ignore', 'ignore', 'pipe'],
-    })
+    let child
+    try {
+      child = spawn(process.execPath, [script], {
+        cwd: rootDir,
+        env,
+        stdio: ['ignore', 'ignore', 'pipe'],
+      })
+    } catch (error) {
+      if (!settled) {
+        settled = true
+        resolve({ error, ok: false, script })
+      }
+      return
+    }
     let stderr = ''
     child.stderr.on('data', chunk => {
       if (stderr.length < maxStderrChars) {

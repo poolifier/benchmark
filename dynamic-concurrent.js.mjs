@@ -5,6 +5,7 @@ import {
   executeAsyncFn,
   MAX_ITERATIONS,
   MAX_POOL_SIZE,
+  MAX_TASK_SIZE,
   parseIntOr,
 } from './utils.cjs'
 
@@ -21,7 +22,12 @@ const numIterations = parseIntOr(
   MAX_ITERATIONS
 )
 const data = {
-  taskSize: parseIntOr(process.env.TASK_SIZE, BenchmarkDefaults.taskSize),
+  taskSize: parseIntOr(
+    process.env.TASK_SIZE,
+    BenchmarkDefaults.taskSize,
+    0,
+    MAX_TASK_SIZE
+  ),
   taskType: process.env.TASK_TYPE ?? BenchmarkDefaults.taskType,
   test: 'MYBENCH',
 }

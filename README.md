@@ -47,7 +47,7 @@ To run the benchmark, you will need to:
 - Run the `./bench.sh` script
 - Run `pnpm test` for a quick smoke check of every measured pool (one small run per pool; `NUM_ITERATIONS`, `POOL_SIZE`, `TASK_SIZE` and `TASK_TYPE` are honored)
 
-`bench.sh` honors the same environment variables. Precedence: defaults < `NUM_ITERATIONS`/`POOL_SIZE`/`TASK_SIZE`/`TASK_TYPE` (environment) < `-s`/`-i`/`-t`/`-n` (flags). `POOL_SIZE` is capped at 256 (auto-detected values are not capped) and `NUM_ITERATIONS` at 10,000,000; empty values are rejected, not silently defaulted.
+`bench.sh` honors the same environment variables. Precedence: defaults < `NUM_ITERATIONS`/`POOL_SIZE`/`TASK_SIZE`/`TASK_TYPE` (environment) < `-s`/`-i`/`-t`/`-n` (flags). `POOL_SIZE` is capped at 256 (auto-detected values are not capped), `NUM_ITERATIONS` at 10,000,000 and `TASK_SIZE` at 10,000; empty values are rejected, not silently defaulted.
 
 > :warning: **Please be sure to use a quiet PC when you run the benchmark**
 

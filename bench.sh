@@ -84,17 +84,12 @@ if (( OPTIND <= $# )); then
 fi
 
 # Precedence: defaults < environment variables < CLI flags. Explicitly empty
-# env vars are rejected (consistent with empty CLI flags). The upper bounds
-# below mirror MAX_POOL_SIZE/MAX_ITERATIONS in utils.cjs.
+# values (CLI flag or env var) are rejected after the effective value is
+# chosen, so a flag can still override an empty env var. The upper bounds
+# below mirror MAX_ITERATIONS/MAX_POOL_SIZE/MAX_TASK_SIZE in utils.cjs.
 readonly MAX_POOL_SIZE=256
 readonly MAX_ITERATIONS=10000000
-
-for var in TASK_TYPE TASK_SIZE NUM_ITERATIONS POOL_SIZE; do
-  if [[ -n "${!var+x}" && -z "${!var}" ]]; then
-    echo "Error: $var cannot be empty (got an empty value)" >&2
-    usage
-  fi
-done
+readonly MAX_TASK_SIZE=10000
 
 if [[ -n "${taskSize+x}" ]]; then
   taskSize=${taskSize}
@@ -119,19 +114,20 @@ else
 fi
 
 if [[ -n "${taskSize+x}" || -n "${TASK_SIZE+x}" ]]; then
-  validate_int "task size" "$taskSize" 0
+  validate_int "task size" "$taskSize" 0 $MAX_TASK_SIZE
 fi
 if [[ -n "${iterations+x}" || -n "${NUM_ITERATIONS+x}" ]]; then
   validate_int "iterations" "$numIterations" 1 $MAX_ITERATIONS
 fi
 
-if [[ -n "${taskType+x}" && -z "${taskType}" ]]; then
+if [[ -z "${taskType}" ]]; then
   echo "Error: task type cannot be empty (got an empty value)" >&2
   usage
 fi
 
-# Pool size: CLI flag > env var > auto-detect. The upper bound applies only to
-# provided values (a legitimate auto-detected count must not be rejected).
+# Pool size: CLI flag > env var > auto-detect. Auto-detect is left unset: the
+# scripts apply the canonical default (BenchmarkDefaults.poolSize), so an
+# auto-detected count is neither capped nor needs to be exported.
 if [[ -n "${poolSize+x}" ]]; then
   validate_int "pool size" "$poolSize" 1 $MAX_POOL_SIZE
 elif [[ -n "${POOL_SIZE+x}" ]]; then
@@ -139,15 +135,6 @@ elif [[ -n "${POOL_SIZE+x}" ]]; then
   validate_int "pool size" "$poolSize" 1 $MAX_POOL_SIZE
 else
   poolSize=""
-  if [[ "$OSTYPE" == darwin* ]]; then
-    poolSize=$(sysctl -n hw.ncpu 2>/dev/null) || poolSize=""
-  elif command -v nproc >/dev/null 2>&1; then
-    poolSize=$(nproc --all 2>/dev/null || nproc 2>/dev/null) || poolSize=""
-  fi
-  if [[ -z "$poolSize" ]]; then
-    poolSize=4
-    echo "Warning: cannot detect CPU count automatically; falling back to pool size ${poolSize}" >&2
-  fi
 fi
 
 case "${taskType}" in
@@ -159,12 +146,18 @@ case "${taskType}" in
     ;;
 esac
 
-echo "Running benchmarks with pool size: ${poolSize}, number of iterations: ${numIterations}, task type: ${taskType} and task size: ${taskSize}"
+if [[ -n "${poolSize}" ]]; then
+  echo "Running benchmarks with pool size: ${poolSize}, number of iterations: ${numIterations}, task type: ${taskType} and task size: ${taskSize}"
+else
+  echo "Running benchmarks with pool size: auto, number of iterations: ${numIterations}, task type: ${taskType} and task size: ${taskSize}"
+fi
 export NODE_ENV=production
 export TASK_TYPE="${taskType}"
 export TASK_SIZE="${taskSize}"
-export POOL_SIZE="${poolSize}"
 export NUM_ITERATIONS="${numIterations}"
+if [[ -n "${poolSize}" ]]; then
+  export POOL_SIZE="${poolSize}"
+fi
 
 if [[ "$OSTYPE" == darwin* ]] && command -v caffeinate >/dev/null 2>&1; then
   caffeinate ./hyperfine_benchmarks.sh
