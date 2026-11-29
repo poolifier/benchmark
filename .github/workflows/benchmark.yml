@@ -54,7 +54,7 @@ jobs:
         run: pnpm test
       - name: Setup bencher
         if: github.ref == 'refs/heads/main'
-        uses: bencherdev/bencher@7c748f965da066591dfbb1165b37ff6558626b04 # main
+        uses: bencherdev/bencher@ee597380226aee1d6a6e09646842ccbe3921878a # main
         env:
           BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
       - name: Run benchmark
