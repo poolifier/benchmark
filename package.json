@@ -27,7 +27,7 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.15.0",
+      "version": "26.15.1",
       "onFail": "ignore"
     }
   },
@@ -54,7 +54,7 @@
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
     "eslint": "10.17.0",
-    "eslint-plugin-jsdoc": "65.8.2",
+    "eslint-plugin-jsdoc": "65.8.3",
     "eslint-plugin-perfectionist": "5.14.0",
     "husky": "9.1.7",
     "lint-staged": "17.7.0",
